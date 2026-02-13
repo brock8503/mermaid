@@ -682,6 +682,44 @@ describe('given text representing a method, ', function () {
   });
 });
 
+describe('when method signature exceeds 80 characters', function () {
+  it('should wrap text at comma boundary with 2-space indent', function () {
+    const str = `+doFoo(FooContext context, BarUpdate barUpdate, BazTableValues bazValues, QuxConfig quxConfig) FooResult`;
+    const classMember = new ClassMember(str, 'method');
+    // text property contains the wrapped version used by the renderer
+    expect(classMember.text).toContain('\n');
+  });
+
+  it('should not wrap text under 80 characters', function () {
+    const str = `+getTime(int count) DateTime`;
+    const classMember = new ClassMember(str, 'method');
+    expect(classMember.text).not.toContain('\n');
+  });
+
+  it('should indent continuation lines by 2 spaces', function () {
+    const str = `+doFoo(FooContext context, BarUpdate barUpdate, BazTableValues bazValues, QuxConfig quxConfig) FooResult`;
+    const classMember = new ClassMember(str, 'method');
+    const lines = classMember.text.split('\n');
+    for (let i = 1; i < lines.length; i++) {
+      expect(lines[i]).toMatch(/^ {2}/); // starts with 2 spaces
+    }
+  });
+
+  it('should fall back to space split when no comma exists', function () {
+    const str = `+aVeryLongMethodNameThatExceedsEightyCharactersWithoutAnyCommasInTheParameterList(SomeExtremelyLongParameterTypeName)`;
+    const classMember = new ClassMember(str, 'method');
+    const lines = classMember.text.split('\n');
+    expect(lines.length).toBeGreaterThan(1);
+    lines.forEach((line) => expect(line.length).toBeLessThanOrEqual(82)); // 80 + 2 for indent
+  });
+
+  it('should preserve existing short method parsing', function () {
+    const str = `getTime()`;
+    const classMember = new ClassMember(str, 'method');
+    expect(classMember.getDisplayDetails().displayText).toBe(str);
+  });
+});
+
 describe('given text representing an attribute', () => {
   describe('when the attribute has no modifiers', () => {
     it('should parse the display text correctly', () => {

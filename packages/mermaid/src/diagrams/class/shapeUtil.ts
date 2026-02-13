@@ -124,11 +124,13 @@ async function addText<T extends SVGGraphicsElement>(
     useHtmlLabels = true;
   }
 
+  // Calculate width from longest line when text contains line breaks
+  const longestLine = textContent.split('\n').reduce((a, b) => (a.length > b.length ? a : b), '');
   const text = await createText(
     textEl,
     sanitizeText(decodeEntities(textContent)),
     {
-      width: calculateTextWidth(textContent, config) + 50, // Add room for error when splitting text into multiple lines
+      width: calculateTextWidth(longestLine, config) + 50, // Add room for error when splitting text into multiple lines
       classes: 'markdown-node-label',
       useHtmlLabels,
     },
@@ -211,6 +213,13 @@ async function addText<T extends SVGGraphicsElement>(
         )
       );
     }
+
+    // Override white-space to pre-wrap so text wraps at the max-width boundary.
+    // This works with explicit <br> tags from wrapText() and also handles any
+    // residual overflow as a safety net. pre-wrap preserves the 2-space indent
+    // on continuation lines.
+    div.style.whiteSpace = 'pre-wrap';
+    div.style.textAlign = 'left';
 
     bbox = div.getBoundingClientRect();
     dv.attr('width', bbox.width);

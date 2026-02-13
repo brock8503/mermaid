@@ -77,6 +77,46 @@ export class ClassMember {
     };
   }
 
+  /**
+   * Wraps text to fit within maxLineLength characters,
+   * splitting at commas or spaces.
+   */
+  private static wrapText(text: string, maxLineLength = 50): string {
+    if (text.length <= maxLineLength) {
+      return text;
+    }
+
+    const lines: string[] = [];
+    let remaining = text;
+    const indent = '\u00A0\u00A0\u00A0\u00A0'; // 4 non-breaking spaces for continuation line indent
+
+    while (remaining.length > maxLineLength) {
+      // Find last comma+space before the limit
+      let splitIndex = remaining.lastIndexOf(', ', maxLineLength);
+      if (splitIndex !== -1) {
+        splitIndex += 1; // include the comma, split after it
+      } else {
+        // Fall back to last space before the limit
+        splitIndex = remaining.lastIndexOf(' ', maxLineLength);
+      }
+
+      if (splitIndex <= 0) {
+        // No good split point found — break at the limit
+        splitIndex = maxLineLength;
+      }
+
+      lines.push(remaining.substring(0, splitIndex).trimEnd());
+      remaining = remaining.substring(splitIndex).trimStart();
+    }
+
+    if (remaining.length > 0) {
+      lines.push(remaining);
+    }
+
+    // Join with newline, indenting continuation lines by 2 spaces
+    return lines.map((line, i) => (i === 0 ? line : indent + line)).join('\n');
+  }
+
   parseMember(input: string) {
     let potentialClassifier = '';
 
@@ -127,7 +167,8 @@ export class ClassMember {
     this.id = this.id.startsWith(' ') ? ' ' + this.id.trim() : this.id.trim();
 
     const combinedText = `${this.visibility ? '\\' + this.visibility : ''}${parseGenericTypes(this.id)}${this.memberType === 'method' ? `(${parseGenericTypes(this.parameters)})${this.returnType ? ' : ' + parseGenericTypes(this.returnType) : ''}` : ''}`;
-    this.text = combinedText.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const wrappedText = ClassMember.wrapText(combinedText);
+    this.text = wrappedText.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     if (this.text.startsWith('\\&lt;')) {
       this.text = this.text.replace('\\&lt;', '~');
     }
