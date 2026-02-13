@@ -5,6 +5,7 @@ import type { Node } from '../../types.js';
 import type { ClassNode } from '../../../diagrams/class/classTypes.js';
 import rough from 'roughjs';
 import { styles2String, userNodeOverrides } from './handDrawnShapeStyles.js';
+import { createRoundedRectPathD } from './roundedRectPath.js';
 import intersect from '../intersect/index.js';
 import { textHelper } from '../../../diagrams/class/shapeUtil.js';
 import { evaluate } from '../../../diagrams/common/common.js';
@@ -51,6 +52,8 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
     options.fillStyle = 'solid';
   }
 
+  const BORDER_RADIUS = 6;
+
   const w = Math.max(node.width ?? 0, bbox.width);
   let h = Math.max(node.height ?? 0, bbox.height);
   const nodeHeightGreater = (node.height ?? 0) > bbox.height;
@@ -71,18 +74,21 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
     extraHeight = PADDING * 2;
   }
 
-  // Create and center rectangle
-  const roughRect = rc.rectangle(
-    x - PADDING,
+  const rectX = x - PADDING;
+  const rectY =
     y -
-      PADDING -
-      (renderExtraBox
-        ? PADDING
-        : classNode.members.length === 0 && classNode.methods.length === 0
-          ? -PADDING / 2
-          : 0),
-    w + 2 * PADDING,
-    h + 2 * PADDING + extraHeight,
+    PADDING -
+    (renderExtraBox
+      ? PADDING
+      : classNode.members.length === 0 && classNode.methods.length === 0
+        ? -PADDING / 2
+        : 0);
+  const rectW = w + 2 * PADDING;
+  const rectH = h + 2 * PADDING + extraHeight;
+
+  // Create and center a rounded rectangle
+  const roughRect = rc.path(
+    createRoundedRectPathD(rectX, rectY, rectW, rectH, BORDER_RADIUS),
     options
   );
 
@@ -234,13 +240,12 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
   }
 
   /// Apply styles ///
-  if (classNode.look !== 'handDrawn') {
-    shapeSvg.selectAll('path').attr('style', styles);
+  if (classNode.look === 'handDrawn') {
+    // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
+    rect.select(':nth-child(2)').attr('style', styles);
+    // Divider lines
+    shapeSvg.selectAll('.divider').select('path').attr('style', styles);
   }
-  // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
-  rect.select(':nth-child(2)').attr('style', styles);
-  // Divider lines
-  shapeSvg.selectAll('.divider').select('path').attr('style', styles);
   // Text elements
   if (node.labelStyle) {
     shapeSvg.selectAll('span').attr('style', node.labelStyle);
