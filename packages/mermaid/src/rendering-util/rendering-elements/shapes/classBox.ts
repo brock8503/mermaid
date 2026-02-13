@@ -5,6 +5,7 @@ import type { Node } from '../../types.js';
 import type { ClassNode } from '../../../diagrams/class/classTypes.js';
 import rough from 'roughjs';
 import { styles2String, userNodeOverrides } from './handDrawnShapeStyles.js';
+import { createRoundedRectPathD } from './roundedRectPath.js';
 import intersect from '../intersect/index.js';
 import { textHelper } from '../../../diagrams/class/shapeUtil.js';
 import { evaluate } from '../../../diagrams/common/common.js';
@@ -39,15 +40,7 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
     classNode.methods.length === 0 &&
     !config.class?.hideEmptyMembersBox;
 
-  // Setup roughjs
-  // @ts-ignore TODO: Fix rough typings
-  const rc = rough.svg(shapeSvg);
-  const options = userNodeOverrides(node, {});
-
-  if (node.look !== 'handDrawn') {
-    options.roughness = 0;
-    options.fillStyle = 'solid';
-  }
+  const BORDER_RADIUS = 6;
 
   const w = bbox.width;
   let h = bbox.height;
@@ -59,29 +52,48 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
   const x = -w / 2;
   const y = -h / 2;
 
-  // Create and center rectangle
-  const roughRect = rc.rectangle(
-    x - PADDING,
+  const rectX = x - PADDING;
+  const rectY =
     y -
-      PADDING -
-      (renderExtraBox
-        ? PADDING
-        : classNode.members.length === 0 && classNode.methods.length === 0
-          ? -PADDING / 2
-          : 0),
-    w + 2 * PADDING,
+    PADDING -
+    (renderExtraBox
+      ? PADDING
+      : classNode.members.length === 0 && classNode.methods.length === 0
+        ? -PADDING / 2
+        : 0);
+  const rectW = w + 2 * PADDING;
+  const rectH =
     h +
-      2 * PADDING +
-      (renderExtraBox
-        ? PADDING * 2
-        : classNode.members.length === 0 && classNode.methods.length === 0
-          ? -PADDING
-          : 0),
-    options
-  );
+    2 * PADDING +
+    (renderExtraBox
+      ? PADDING * 2
+      : classNode.members.length === 0 && classNode.methods.length === 0
+        ? -PADDING
+        : 0);
 
-  const rect = shapeSvg.insert(() => roughRect, ':first-child');
-  rect.attr('class', 'basic label-container');
+  let rect;
+  if (node.look === 'handDrawn') {
+    // @ts-ignore TODO: Fix rough typings
+    const rc = rough.svg(shapeSvg);
+    const options = userNodeOverrides(node, {});
+    const roughNode = rc.path(
+      createRoundedRectPathD(rectX, rectY, rectW, rectH, BORDER_RADIUS),
+      options
+    );
+    rect = shapeSvg.insert(() => roughNode, ':first-child');
+    rect.attr('class', 'basic label-container');
+  } else {
+    rect = shapeSvg.insert('rect', ':first-child');
+    rect
+      .attr('class', 'basic label-container')
+      .attr('style', styles)
+      .attr('rx', BORDER_RADIUS)
+      .attr('ry', BORDER_RADIUS)
+      .attr('x', rectX)
+      .attr('y', rectY)
+      .attr('width', rectW)
+      .attr('height', rectH);
+  }
   const rectBBox = rect.node()!.getBBox();
 
   // Rect is centered so now adjust labels.
@@ -143,38 +155,56 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
       (renderExtraBox ? PADDING / 2 : 0) || 0;
   // First line (under label)
   if (classNode.members.length > 0 || classNode.methods.length > 0 || renderExtraBox) {
-    const roughLine = rc.line(
-      rectBBox.x,
-      annotationGroupHeight + labelGroupHeight + y + PADDING,
-      rectBBox.x + rectBBox.width,
-      annotationGroupHeight + labelGroupHeight + y + PADDING,
-      options
-    );
-    const line = shapeSvg.insert(() => roughLine);
-    line.attr('class', 'divider').attr('style', styles);
+    const lineY = annotationGroupHeight + labelGroupHeight + y + PADDING;
+    if (node.look === 'handDrawn') {
+      // @ts-ignore TODO: Fix rough typings
+      const rc = rough.svg(shapeSvg);
+      const options = userNodeOverrides(node, {});
+      const roughLine = rc.line(rectBBox.x, lineY, rectBBox.x + rectBBox.width, lineY, options);
+      const line = shapeSvg.insert(() => roughLine);
+      line.attr('class', 'divider').attr('style', styles);
+    } else {
+      shapeSvg
+        .insert('line')
+        .attr('x1', rectBBox.x)
+        .attr('y1', lineY)
+        .attr('x2', rectBBox.x + rectBBox.width)
+        .attr('y2', lineY)
+        .attr('class', 'divider')
+        .attr('style', styles);
+    }
   }
 
   // Second line (under members)
   if (renderExtraBox || classNode.members.length > 0 || classNode.methods.length > 0) {
-    const roughLine = rc.line(
-      rectBBox.x,
-      annotationGroupHeight + labelGroupHeight + membersGroupHeight + y + GAP * 2 + PADDING,
-      rectBBox.x + rectBBox.width,
-      annotationGroupHeight + labelGroupHeight + membersGroupHeight + y + PADDING + GAP * 2,
-      options
-    );
-    const line = shapeSvg.insert(() => roughLine);
-    line.attr('class', 'divider').attr('style', styles);
+    const lineY =
+      annotationGroupHeight + labelGroupHeight + membersGroupHeight + y + GAP * 2 + PADDING;
+    if (node.look === 'handDrawn') {
+      // @ts-ignore TODO: Fix rough typings
+      const rc = rough.svg(shapeSvg);
+      const options = userNodeOverrides(node, {});
+      const roughLine = rc.line(rectBBox.x, lineY, rectBBox.x + rectBBox.width, lineY, options);
+      const line = shapeSvg.insert(() => roughLine);
+      line.attr('class', 'divider').attr('style', styles);
+    } else {
+      shapeSvg
+        .insert('line')
+        .attr('x1', rectBBox.x)
+        .attr('y1', lineY)
+        .attr('x2', rectBBox.x + rectBBox.width)
+        .attr('y2', lineY)
+        .attr('class', 'divider')
+        .attr('style', styles);
+    }
   }
 
   /// Apply styles ///
-  if (classNode.look !== 'handDrawn') {
-    shapeSvg.selectAll('path').attr('style', styles);
+  if (classNode.look === 'handDrawn') {
+    // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
+    rect.select(':nth-child(2)').attr('style', styles);
+    // Divider lines
+    shapeSvg.selectAll('.divider').select('path').attr('style', styles);
   }
-  // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
-  rect.select(':nth-child(2)').attr('style', styles);
-  // Divider lines
-  shapeSvg.selectAll('.divider').select('path').attr('style', styles);
   // Text elements
   if (node.labelStyle) {
     shapeSvg.selectAll('span').attr('style', node.labelStyle);
