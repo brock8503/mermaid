@@ -383,6 +383,12 @@ const drawActorTypeParticipant = function (elem, actor, conf, isFooter, actorInd
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
   } else {
@@ -506,6 +512,12 @@ const drawActorTypeCollections = function (elem, actor, conf, isFooter, actorInd
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
   } else {
@@ -623,6 +635,12 @@ const drawActorTypeQueue = function (elem, actor, conf, isFooter, actorIndexMap)
     cssclass = actor.properties.class;
   } else {
     rect.fill = '#eaeaea';
+  }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
   }
 
   if (isFooter) {
@@ -756,7 +774,10 @@ const drawActorTypeControl = function (elem, actor, conf, isFooter, diagramId, a
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
@@ -845,7 +866,10 @@ const drawActorTypeEntity = function (elem, actor, conf, isFooter, actorIndexMap
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
@@ -972,6 +996,12 @@ const drawActorTypeDatabase = function (elem, actor, conf, isFooter, actorIndexM
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
 
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
@@ -1088,7 +1118,10 @@ const drawActorTypeBoundary = function (elem, actor, conf, isFooter, actorIndexM
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
