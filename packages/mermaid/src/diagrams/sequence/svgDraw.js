@@ -389,6 +389,15 @@ const drawActorTypeParticipant = function (elem, actor, conf, isFooter) {
   rect.ry = 3;
   rect.name = actor.name;
   const rectElem = drawRect(g, rect);
+  if (actor.borderColor) {
+    rectElem.attr(
+      'style',
+      (rectElem.attr('style') || '') + ';stroke:' + actor.borderColor + ' !important'
+    );
+  }
+  if (actor.fill) {
+    rectElem.attr('style', (rectElem.attr('style') || '') + ';fill:' + actor.fill + ' !important');
+  }
   actor.rectData = rect;
 
   if (actor.properties?.icon) {
@@ -495,7 +504,24 @@ const drawActorTypeCollections = function (elem, actor, conf, isFooter) {
     class: 'actor',
   };
   const rectElem = drawRect(g, rect); // draw main rectangle on top
-  drawRect(g, shadowRect);
+  const shadowElem = drawRect(g, shadowRect);
+  if (actor.borderColor) {
+    rectElem.attr(
+      'style',
+      (rectElem.attr('style') || '') + ';stroke:' + actor.borderColor + ' !important'
+    );
+    shadowElem.attr(
+      'style',
+      (shadowElem.attr('style') || '') + ';stroke:' + actor.borderColor + ' !important'
+    );
+  }
+  if (actor.fill) {
+    rectElem.attr('style', (rectElem.attr('style') || '') + ';fill:' + actor.fill + ' !important');
+    shadowElem.attr(
+      'style',
+      (shadowElem.attr('style') || '') + ';fill:' + actor.fill + ' !important'
+    );
+  }
   actor.rectData = rect;
 
   if (actor.properties?.icon) {
