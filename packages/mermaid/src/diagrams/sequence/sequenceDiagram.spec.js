@@ -2743,5 +2743,50 @@ Bob->>Alice:Got it!
       expect(actors.get('Bob').fill).toBe('transparent');
       expect(actors.get('Alice').fill).toBeUndefined();
     });
+
+    it('should parse borderColor and fill with different actor types', async () => {
+      const diagram = await Diagram.fromText(`
+      sequenceDiagram
+      participant Alice@{ borderColor: "#9747FF", fill: "transparent" }
+      participant Bob@{ type: database, borderColor: "#66D575" }
+      participant Charlie@{ type: actor, borderColor: "#3DADFF" }
+      `);
+      const actors = diagram.db.getActors();
+
+      expect(actors.get('Alice').borderColor).toBe('#9747FF');
+      expect(actors.get('Alice').fill).toBe('transparent');
+
+      expect(actors.get('Bob').borderColor).toBe('#66D575');
+      expect(actors.get('Bob').type).toBe('database');
+
+      expect(actors.get('Charlie').borderColor).toBe('#3DADFF');
+      expect(actors.get('Charlie').type).toBe('actor');
+    });
+
+    it('should parse borderColor combined with as alias', async () => {
+      const diagram = await Diagram.fromText(`
+      sequenceDiagram
+      participant EP@{ borderColor: "#9747FF" } as EP UI
+      `);
+      const actors = diagram.db.getActors();
+
+      expect(actors.get('EP').borderColor).toBe('#9747FF');
+      expect(actors.get('EP').description).toBe('EP UI');
+    });
+
+    it('should leave borderColor and fill undefined when not specified', async () => {
+      const diagram = await Diagram.fromText(`
+      sequenceDiagram
+      participant Alice
+      participant Bob@{ type: database }
+      `);
+      const actors = diagram.db.getActors();
+
+      expect(actors.get('Alice').borderColor).toBeUndefined();
+      expect(actors.get('Alice').fill).toBeUndefined();
+
+      expect(actors.get('Bob').borderColor).toBeUndefined();
+      expect(actors.get('Bob').fill).toBeUndefined();
+    });
   });
 });
