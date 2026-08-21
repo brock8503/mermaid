@@ -369,6 +369,12 @@ const drawActorTypeParticipant = function (elem, actor, conf, isFooter) {
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
   } else {
@@ -461,6 +467,12 @@ const drawActorTypeCollections = function (elem, actor, conf, isFooter) {
     cssclass = actor.properties.class;
   } else {
     rect.fill = '#eaeaea';
+  }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
   }
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
@@ -555,6 +567,12 @@ const drawActorTypeQueue = function (elem, actor, conf, isFooter) {
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
 
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
@@ -589,6 +607,7 @@ const drawActorTypeQueue = function (elem, actor, conf, isFooter) {
     Z
   `
     )
+    .attr('fill', actor.fill || '#eaeaea')
     .attr('class', cssclass);
   cylinderArc
     .append('path')
@@ -597,7 +616,7 @@ const drawActorTypeQueue = function (elem, actor, conf, isFooter) {
       `M ${rect.x},${rect.y + ry}
       a ${rx},${ry} 0 0 0 0,${rect.height}`
     )
-    .attr('stroke', '#666')
+    .attr('stroke', actor.borderColor || '#666')
     .attr('stroke-width', '1px')
     .attr('class', cssclass);
 
@@ -675,7 +694,10 @@ const drawActorTypeControl = function (elem, actor, conf, isFooter) {
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
@@ -702,8 +724,8 @@ const drawActorTypeControl = function (elem, actor, conf, isFooter) {
     .attr('cx', cx)
     .attr('cy', cy)
     .attr('r', r)
-    .attr('fill', '#eaeaf7')
-    .attr('stroke', '#666')
+    .attr('fill', actor.fill || '#eaeaf7')
+    .attr('stroke', actor.borderColor || '#666')
     .attr('stroke-width', 1.2);
 
   // Draw looping arrow as arc path
@@ -749,7 +771,10 @@ const drawActorTypeEntity = function (elem, actor, conf, isFooter) {
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
@@ -854,6 +879,12 @@ const drawActorTypeDatabase = function (elem, actor, conf, isFooter) {
   } else {
     rect.fill = '#eaeaea';
   }
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
+  if (actor.fill) {
+    rect.fill = actor.fill;
+  }
 
   if (isFooter) {
     cssclass += ` ${BOTTOM_ACTOR_CLASS}`;
@@ -891,8 +922,8 @@ const drawActorTypeDatabase = function (elem, actor, conf, isFooter) {
   cylinderGroup
     .append('path')
     .attr('d', d)
-    .attr('fill', '#eaeaea')
-    .attr('stroke', '#000')
+    .attr('fill', actor.fill || '#eaeaea')
+    .attr('stroke', actor.borderColor || '#000')
     .attr('stroke-width', 1)
     .attr('class', cssclass);
 
@@ -955,7 +986,10 @@ const drawActorTypeBoundary = function (elem, actor, conf, isFooter) {
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
@@ -1041,7 +1075,10 @@ const drawActorTypeActor = function (elem, actor, conf, isFooter) {
   const rect = svgDrawCommon.getNoteRect();
   rect.x = actor.x;
   rect.y = actorY;
-  rect.fill = '#eaeaea';
+  rect.fill = actor.fill || '#eaeaea';
+  if (actor.borderColor) {
+    rect.stroke = actor.borderColor;
+  }
   rect.width = actor.width;
   rect.height = actor.height;
   rect.class = 'actor';
