@@ -337,6 +337,22 @@ export const fixLifeLineHeights = (diagram, actors, actorKeys, conf) => {
  * @param {any} conf - DrawText implementation discriminator object
  * @param {boolean} isFooter - If the actor is the footer one
  */
+/**
+ * Applies per-actor borderColor and fill from `@{}` metadata as important inline
+ * styles, so they win over theme CSS and per-index theme colors.
+ *
+ * @param {any} elem - d3 selection to style
+ * @param {any} actor - the actor record
+ */
+const applyActorColors = (elem, actor) => {
+  if (actor.borderColor) {
+    elem.style('stroke', actor.borderColor, 'important');
+  }
+  if (actor.fill) {
+    elem.style('fill', actor.fill, 'important');
+  }
+};
+
 const drawActorTypeParticipant = function (elem, actor, conf, isFooter, actorIndexMap) {
   const actorY = isFooter ? actor.stopy : actor.starty;
   const center = actor.x + actor.width / 2;
@@ -418,6 +434,7 @@ const drawActorTypeParticipant = function (elem, actor, conf, isFooter, actorInd
     rectElem.attr('filter', 'url(#drop-shadow)');
   }
 
+  applyActorColors(rectElem, actor);
   actor.rectData = rect;
 
   if (actor.properties?.icon) {
@@ -540,6 +557,8 @@ const drawActorTypeCollections = function (elem, actor, conf, isFooter, actorInd
   };
   const rectElem = drawRect(g, rect); // draw main rectangle on top
   const stackedRect = drawRect(g, shadowRect);
+  applyActorColors(rectElem, actor);
+  applyActorColors(stackedRect, actor);
   actor.rectData = rect;
 
   if (look === 'neo') {
@@ -694,6 +713,8 @@ const drawActorTypeQueue = function (elem, actor, conf, isFooter, actorIndexMap)
     cylinderArc.style('stroke', borderColorArray[actorCount % borderColorArray.length]);
     cylinderArc.style('fill', bkgColorArray[actorCount % borderColorArray.length]);
   }
+  applyActorColors(cylinderGroup, actor);
+  applyActorColors(cylinderArc, actor);
 
   if (actor.properties?.icon) {
     const iconSrc = actor.properties.icon.trim();
@@ -821,6 +842,7 @@ const drawActorTypeControl = function (elem, actor, conf, isFooter, diagramId, a
     actElem.style('stroke', actorBorder);
     actElem.style('fill', actorBkg);
   }
+  applyActorColors(actElem, actor);
   const bounds = actElem.node().getBBox();
   actor.height = bounds.height + 2 * (conf?.sequence?.labelBoxHeight ?? 0);
 
@@ -903,6 +925,7 @@ const drawActorTypeEntity = function (elem, actor, conf, isFooter, actorIndexMap
     actElem.style('stroke', borderColorArray[actorCount % borderColorArray.length]);
     actElem.style('fill', bkgColorArray[actorCount % borderColorArray.length]);
   }
+  applyActorColors(actElem, actor);
 
   const bounds = actElem.node().getBBox();
   actor.height = bounds.height + (conf?.sequence?.labelBoxHeight ?? 0);
@@ -1048,6 +1071,7 @@ const drawActorTypeDatabase = function (elem, actor, conf, isFooter, actorIndexM
   } else {
     cylinderGroup.style('stroke', actorBorder);
   }
+  applyActorColors(cylinderGroup, actor);
 
   // Both branches were identical — simplified to a single unconditional statement
   cylinderGroup.attr('transform', `translate(${w}, ${ry})`);
@@ -1159,6 +1183,7 @@ const drawActorTypeBoundary = function (elem, actor, conf, isFooter, actorIndexM
   } else {
     actElem.style('stroke', actorBorder);
   }
+  applyActorColors(actElem, actor);
   const bounds = actElem.node().getBBox();
   actor.height = bounds.height + (conf.sequence.labelBoxHeight ?? 0);
 
@@ -1288,6 +1313,7 @@ const drawActorTypeActor = function (elem, actor, conf, isFooter, actorIndexMap)
   } else {
     actElem.style('stroke', actorBorder);
   }
+  applyActorColors(actElem, actor);
 
   _drawTextCandidateFunc(conf, hasKatex(actor.description))(
     actor.description,
