@@ -24,6 +24,8 @@ export interface ParticipantMetaData {
     | 'collections'
     | 'queue';
   alias?: string;
+  borderColor?: string;
+  fill?: string;
 }
 
 export interface EdgeMetaData {

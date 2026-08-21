@@ -17,6 +17,8 @@ export interface Actor {
   actorCnt: number | null;
   rectData: unknown;
   type: string;
+  borderColor?: string;
+  fill?: string;
 }
 
 export interface Message {
