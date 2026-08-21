@@ -2730,5 +2730,18 @@ Bob->>Alice:Got it!
       expect(actors.get('C').type).toBe('database');
       expect(actors.get('C').description).toBe('C');
     });
+
+    it('should parse borderColor from metadata', async () => {
+      const diagram = await Diagram.fromText(`
+      sequenceDiagram
+      participant Alice@{ borderColor: "#9747FF" }
+      participant Bob@{ borderColor: "#66D575", fill: "transparent" }
+      `);
+      const actors = diagram.db.getActors();
+      expect(actors.get('Alice').borderColor).toBe('#9747FF');
+      expect(actors.get('Bob').borderColor).toBe('#66D575');
+      expect(actors.get('Bob').fill).toBe('transparent');
+      expect(actors.get('Alice').fill).toBeUndefined();
+    });
   });
 });
