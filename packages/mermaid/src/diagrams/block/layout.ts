@@ -10,6 +10,57 @@ interface BlockPosition {
   py: number;
 }
 
+interface BlockRowItem {
+  block: Block;
+  columnPosition: number;
+}
+
+interface BlockRow {
+  children: BlockRowItem[];
+  height: number;
+  hasVisibleContent: boolean;
+}
+
+interface BlockLayout {
+  occupiedColumns: number;
+  rows: BlockRow[];
+}
+
+function rowsFor(block: Block, columns: number): BlockRow[] {
+  const rows: BlockRow[] = [];
+  let usedColumns = 0;
+
+  for (const child of block.children) {
+    const requestedColumns = child.widthInColumns ?? 1;
+    if (
+      columns > 0 &&
+      usedColumns % columns !== 0 &&
+      requestedColumns > columns - (usedColumns % columns)
+    ) {
+      usedColumns += columns - (usedColumns % columns);
+    }
+    const columnsFilled =
+      columns > 0 ? Math.min(requestedColumns, columns - (usedColumns % columns)) : 1;
+    const rowIndex = columns > 0 ? Math.floor(usedColumns / columns) : 0;
+    const row = (rows[rowIndex] ??= { children: [], height: 0, hasVisibleContent: false });
+    row.children.push({ block: child, columnPosition: usedColumns });
+    if (child.type === 'space') {
+      if (!row.hasVisibleContent) {
+        row.height = Math.max(row.height, child.size?.height ?? 0);
+      }
+    } else {
+      if (!row.hasVisibleContent) {
+        row.height = 0;
+        row.hasVisibleContent = true;
+      }
+      row.height = Math.max(row.height, child.size?.height ?? 0);
+    }
+    usedColumns += columnsFilled;
+  }
+
+  return rows;
+}
+
 export function calculateBlockPosition(columns: number, position: number): BlockPosition {
   // log.debug('calculateBlockPosition abc89', columns, position);
   // Ensure that columns is a positive integer
@@ -37,250 +88,124 @@ export function calculateBlockPosition(columns: number, position: number): Block
   return { px, py };
 }
 
-const getMaxChildSize = (block: Block) => {
+const getMaxChildWidth = (block: Block) => {
   let maxWidth = 0;
-  let maxHeight = 0;
-  // find max width of children
-  // log.debug('getMaxChildSize abc95 (start) parent:', block.id);
+
   for (const child of block.children) {
-    const { width, height, x, y } = child.size ?? { width: 0, height: 0, x: 0, y: 0 };
-    log.debug(
-      'getMaxChildSize abc95 child:',
-      child.id,
-      'width:',
-      width,
-      'height:',
-      height,
-      'x:',
-      x,
-      'y:',
-      y,
-      child.type
-    );
     if (child.type === 'space') {
       continue;
     }
-    if (width > maxWidth) {
-      maxWidth = width / (block.widthInColumns ?? 1);
-    }
-    if (height > maxHeight) {
-      maxHeight = height;
-    }
+    const span = child.widthInColumns ?? 1;
+    const width = ((child.size?.width ?? 0) - padding * (span - 1)) / span;
+    maxWidth = Math.max(maxWidth, width);
   }
-  return { width: maxWidth, height: maxHeight };
+
+  return maxWidth;
 };
 
-function setBlockSizes(block: Block, db: BlockDB, siblingWidth = 0, siblingHeight = 0) {
-  log.debug(
-    'setBlockSizes abc95 (start)',
-    block.id,
-    block?.size?.x,
-    'block width =',
-    block?.size,
-    'siblingWidth',
-    siblingWidth
-  );
-  if (!block?.size?.width) {
-    block.size = {
-      width: siblingWidth,
-      height: siblingHeight,
-      x: 0,
-      y: 0,
-    };
+function setChildWidths(block: Block, childWidth: number) {
+  for (const child of block.children) {
+    if (child.size) {
+      const span = child.widthInColumns ?? 1;
+      child.size.width = childWidth * span + padding * (span - 1);
+      child.size.x = 0;
+      child.size.y = 0;
+    }
   }
-  let maxWidth = 0;
-  let maxHeight = 0;
-
-  if (block.children?.length > 0) {
-    for (const child of block.children) {
-      setBlockSizes(child, db);
-    }
-    // find max width of children
-    const childSize = getMaxChildSize(block);
-    maxWidth = childSize.width;
-    maxHeight = childSize.height;
-    log.debug('setBlockSizes abc95 maxWidth of', block.id, ':s children is ', maxWidth, maxHeight);
-
-    // set width of block to max width of children
-    for (const child of block.children) {
-      if (child.size) {
-        log.debug(
-          `abc95 Setting size of children of ${block.id} id=${child.id} ${maxWidth} ${maxHeight} ${JSON.stringify(child.size)}`
-        );
-        child.size.width =
-          maxWidth * (child.widthInColumns ?? 1) + padding * ((child.widthInColumns ?? 1) - 1);
-        child.size.height = maxHeight;
-        child.size.x = 0;
-        child.size.y = 0;
-
-        log.debug(
-          `abc95 updating size of ${block.id} children child:${child.id} maxWidth:${maxWidth} maxHeight:${maxHeight}`
-        );
-      }
-    }
-    for (const child of block.children) {
-      setBlockSizes(child, db, maxWidth, maxHeight);
-    }
-
-    const columns = block.columns ?? -1;
-    let numItems = 0;
-    for (const child of block.children) {
-      numItems += child.widthInColumns ?? 1;
-    }
-
-    // The width and height in number blocks
-    let xSize = block.children.length;
-    if (columns > 0 && columns < numItems) {
-      xSize = columns;
-    }
-
-    const ySize = Math.ceil(numItems / xSize);
-
-    let width = xSize * (maxWidth + padding) + padding;
-    let height = ySize * (maxHeight + padding) + padding;
-    // If maxWidth
-    if (width < siblingWidth) {
-      log.debug(
-        `Detected to small sibling: abc95 ${block.id} siblingWidth ${siblingWidth} siblingHeight ${siblingHeight} width ${width}`
-      );
-      width = siblingWidth;
-      height = siblingHeight;
-      const childWidth = (siblingWidth - xSize * padding - padding) / xSize;
-      const childHeight = (siblingHeight - ySize * padding - padding) / ySize;
-      // cspell:ignore indata
-      log.debug('Size indata abc88', block.id, 'childWidth', childWidth, 'maxWidth', maxWidth);
-      log.debug('Size indata abc88', block.id, 'childHeight', childHeight, 'maxHeight', maxHeight);
-      log.debug('Size indata abc88 xSize', xSize, 'padding', padding);
-
-      // set width of block to max width of children
-      for (const child of block.children) {
-        if (child.size) {
-          child.size.width = childWidth;
-          child.size.height = childHeight;
-          child.size.x = 0;
-          child.size.y = 0;
-        }
-      }
-    }
-
-    log.debug(
-      `abc95 (finale calc) ${block.id} xSize ${xSize} ySize ${ySize} columns ${columns}${
-        block.children.length
-      } width=${Math.max(width, block.size?.width || 0)}`
-    );
-    if (width < (block?.size?.width || 0)) {
-      width = block?.size?.width || 0;
-
-      // Grow children to fit
-      const num = columns > 0 ? Math.min(block.children.length, columns) : block.children.length;
-      if (num > 0) {
-        const childWidth = (width - num * padding - padding) / num;
-        log.debug('abc95 (growing to fit) width', block.id, width, block.size?.width, childWidth);
-        for (const child of block.children) {
-          if (child.size) {
-            child.size.width = childWidth;
-          }
-        }
-      }
-    }
-    block.size = {
-      width,
-      height,
-      x: 0,
-      y: 0,
-    };
-  }
-
-  log.debug(
-    'setBlockSizes abc94 (done)',
-    block.id,
-    block?.size?.x,
-    block?.size?.width,
-    block?.size?.y,
-    block?.size?.height
-  );
 }
 
-function layoutBlocks(block: Block, db: BlockDB) {
-  log.debug(
-    `abc85 layout blocks (=>layoutBlocks) ${block.id} x: ${block?.size?.x} y: ${block?.size?.y} width: ${block?.size?.width}`
-  );
+function measureBlockSizes(block: Block, layouts: Map<Block, BlockLayout>) {
+  log.debug('measureBlockSizes (start)', block.id, block.size);
+
+  if (!block.size?.width) {
+    block.size = { width: 0, height: 0, x: 0, y: 0 };
+  }
+  if (block.children.length === 0) {
+    return;
+  }
+
+  const minimumWidth = block.size.width;
+  const minimumHeight = block.size.height;
+  for (const child of block.children) {
+    measureBlockSizes(child, layouts);
+  }
+
+  const childWidth = getMaxChildWidth(block);
+  setChildWidths(block, childWidth);
+
   const columns = block.columns ?? -1;
-  log.debug('layoutBlocks columns abc95', block.id, '=>', columns, block);
-  if (
-    block.children && // find max width of children
-    block.children.length > 0
-  ) {
-    const width = block?.children[0]?.size?.width ?? 0;
-    const widthOfChildren = block.children.length * width + (block.children.length - 1) * padding;
+  const rows = rowsFor(block, columns);
+  for (const row of rows) {
+    for (const { block: child } of row.children) {
+      if (child.size && child.type !== 'composite') {
+        child.size.height = child.type === 'space' && row.hasVisibleContent ? 0 : row.height;
+      }
+    }
+  }
 
-    log.debug('widthOfChildren 88', widthOfChildren, 'posX');
+  const occupiedSpans = block.children.reduce((sum, child) => sum + (child.widthInColumns ?? 1), 0);
+  const occupiedColumns = columns > 0 ? Math.min(columns, occupiedSpans) : occupiedSpans;
+  const intrinsicWidth = occupiedColumns * (childWidth + padding) + padding;
+  const width = Math.max(intrinsicWidth, minimumWidth);
+  const contentHeight =
+    rows.reduce((sum, row) => sum + row.height, 0) + (rows.length + 1) * padding;
+  const height = Math.max(contentHeight, minimumHeight);
 
-    // let first = true;
-    let columnPos = 0;
-    log.debug('abc91 block?.size?.x', block.id, block?.size?.x);
-    let startingPosX = block?.size?.x ? block?.size?.x + (-block?.size?.width / 2 || 0) : -padding;
-    let rowPos = 0;
-    for (const child of block.children) {
-      const parent = block;
+  block.size = { width, height, x: 0, y: 0 };
+  layouts.set(block, { occupiedColumns, rows });
+  log.debug('measureBlockSizes (done)', block.id, block.size);
+}
 
+function fitBlockWidths(block: Block, layouts: Map<Block, BlockLayout>) {
+  const blockLayout = layouts.get(block);
+  if (!blockLayout || !block.size) {
+    return;
+  }
+
+  const { occupiedColumns } = blockLayout;
+  if (occupiedColumns > 0) {
+    const childWidth = (block.size.width - occupiedColumns * padding - padding) / occupiedColumns;
+    setChildWidths(block, childWidth);
+  }
+
+  for (const child of block.children) {
+    fitBlockWidths(child, layouts);
+  }
+}
+
+function layoutBlocks(block: Block, layouts: Map<Block, BlockLayout>) {
+  log.debug(
+    `layoutBlocks (start) ${block.id} x: ${block.size?.x} y: ${block.size?.y} width: ${block.size?.width}`
+  );
+  const blockLayout = layouts.get(block);
+  if (!blockLayout || !block.size) {
+    return;
+  }
+
+  let rowTop = padding;
+  for (const [rowIndex, row] of blockLayout.rows.entries()) {
+    let startingPosX = block.size.x ? block.size.x - block.size.width / 2 : -padding;
+    for (const { block: child, columnPosition } of row.children) {
       if (!child.size) {
         continue;
       }
+
       const { width, height } = child.size;
-      const { px, py } = calculateBlockPosition(columns, columnPos);
-      if (py != rowPos) {
-        rowPos = py;
-        startingPosX = block?.size?.x ? block?.size?.x + (-block?.size?.width / 2 || 0) : -padding;
-        log.debug('New row in layout for block', block.id, ' and child ', child.id, rowPos);
-      }
+      const halfWidth = width / 2;
+      child.size.x = startingPosX + padding + halfWidth;
+      child.size.y = block.size.y - block.size.height / 2 + rowTop + height / 2;
+      startingPosX = child.size.x + halfWidth;
+
       log.debug(
-        `abc89 layout blocks (child) id: ${child.id} Pos: ${columnPos} (px, py) ${px},${py} (${parent?.size?.x},${parent?.size?.y}) parent: ${parent.id} width: ${width}${padding}`
+        `layoutBlocks (child) ${child.id} position: ${columnPosition} row: ${rowIndex} x: ${child.size.x} y: ${child.size.y}`
       );
-      if (parent.size) {
-        const halfWidth = width / 2;
-        child.size.x = startingPosX + padding + halfWidth;
-
-        // cspell:ignore pyid
-        log.debug(
-          `abc91 layout blocks (calc) px, pyid:${
-            child.id
-          } startingPos=X${startingPosX} new startingPosX${
-            child.size.x
-          } ${halfWidth} padding=${padding} width=${width} halfWidth=${halfWidth} => x:${
-            child.size.x
-          } y:${child.size.y} ${child.widthInColumns} (width * (child?.w || 1)) / 2 ${
-            (width * (child?.widthInColumns ?? 1)) / 2
-          }`
-        );
-
-        startingPosX = child.size.x + halfWidth;
-
-        child.size.y =
-          parent.size.y - parent.size.height / 2 + py * (height + padding) + height / 2 + padding;
-
-        log.debug(
-          `abc88 layout blocks (calc) px, pyid:${
-            child.id
-          }startingPosX${startingPosX}${padding}${halfWidth}=>x:${child.size.x}y:${child.size.y}${
-            child.widthInColumns
-          }(width * (child?.w || 1)) / 2${(width * (child?.widthInColumns ?? 1)) / 2}`
-        );
-      }
-      if (child.children) {
-        layoutBlocks(child, db);
-      }
-      let columnsFilled = child?.widthInColumns ?? 1;
-      if (columns > 0) {
-        // Make sure overflowing lines do not affect later lines
-        columnsFilled = Math.min(columnsFilled, columns - (columnPos % columns));
-      }
-      columnPos += columnsFilled;
-      log.debug('abc88 columnsPos', child, columnPos);
+      layoutBlocks(child, layouts);
     }
+    rowTop += row.height + padding;
   }
+
   log.debug(
-    `layout blocks (<==layoutBlocks) ${block.id} x: ${block?.size?.x} y: ${block?.size?.y} width: ${block?.size?.width}`
+    `layoutBlocks (done) ${block.id} x: ${block.size.x} y: ${block.size.y} width: ${block.size.width}`
   );
 }
 
@@ -317,8 +242,10 @@ export function layout(db: BlockDB) {
     return;
   }
 
-  setBlockSizes(root, db, 0, 0);
-  layoutBlocks(root, db);
+  const layouts = new Map<Block, BlockLayout>();
+  measureBlockSizes(root, layouts);
+  fitBlockWidths(root, layouts);
+  layoutBlocks(root, layouts);
   // Position blocks relative to parents
   // positionBlock(root, root, db);
   log.debug('getBlocks', JSON.stringify(root, null, 2));
