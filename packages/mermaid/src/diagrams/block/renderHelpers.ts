@@ -110,6 +110,9 @@ function getNodeFromBlock(block: Block, db: BlockDB, positioned = false) {
     intersect: undefined,
     type: vertex.type,
     padding: padding ?? getConfig()?.block?.padding ?? 0,
+    borderLabel: vertex.borderLabel,
+    borderLabelSize: vertex.borderLabelSize,
+    borderLabelPadding: getConfig()?.block?.padding ?? 8,
   };
   return node;
 }

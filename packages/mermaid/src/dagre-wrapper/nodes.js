@@ -449,15 +449,47 @@ const composite = async (parent, node) => {
   const totalHeight = node.positioned ? node.height : bbox.height + node.padding;
   const x = node.positioned ? -totalWidth / 2 : -bbox.width / 2 - halfPadding;
   const y = node.positioned ? -totalHeight / 2 : -bbox.height / 2 - halfPadding;
+  const borderLabelHeight = node.borderLabel ? (node.borderLabelSize?.height ?? bbox.height) : 0;
+  const visibleY = node.borderLabel ? y + borderLabelHeight / 2 : y;
+  const visibleHeight = node.borderLabel ? totalHeight - borderLabelHeight / 2 : totalHeight;
   rect
     .attr('class', 'basic cluster composite label-container')
     .attr('style', node.style)
     .attr('rx', node.rx)
     .attr('ry', node.ry)
     .attr('x', x)
-    .attr('y', y)
+    .attr('y', visibleY)
     .attr('width', totalWidth)
-    .attr('height', totalHeight);
+    .attr('height', visibleHeight);
+
+  if (node.borderLabel) {
+    const labelPadding = node.borderLabelPadding ?? 8;
+    const gapPadding = labelPadding / 2;
+    const labelBounds = shapeSvg.select(':scope > g.label').node().getBBox();
+    const labelLeft = x + labelPadding;
+    const labelCenterY = visibleY;
+    const label = shapeSvg
+      .select(':scope > g.label')
+      .attr(
+        'transform',
+        `translate(${labelLeft - labelBounds.x}, ${
+          labelCenterY - labelBounds.y - labelBounds.height / 2
+        })`
+      );
+    const effectiveFill = rect.style('fill');
+
+    shapeSvg
+      .insert('rect', ':scope > g.label')
+      .attr('class', 'border-label-background')
+      .attr('x', labelLeft - gapPadding)
+      .attr('y', labelCenterY - borderLabelHeight / 2)
+      .attr('width', labelBounds.width + 2 * gapPadding)
+      .attr('height', borderLabelHeight)
+      .style('fill', effectiveFill)
+      .style('stroke', 'none');
+
+    label.raise();
+  }
 
   if (node.props) {
     const propKeys = new Set(Object.keys(node.props));
@@ -470,11 +502,24 @@ const composite = async (parent, node) => {
     });
   }
 
-  updateNodeBounds(node, rect);
-
-  node.intersect = function (point) {
-    return intersect.rect(node, point);
-  };
+  if (node.borderLabel) {
+    const visibleRect = {
+      ...node,
+      y: node.y + borderLabelHeight / 4,
+      width: totalWidth,
+      height: visibleHeight,
+    };
+    node.width = totalWidth;
+    node.height = totalHeight;
+    node.intersect = function (point) {
+      return intersect.rect(visibleRect, point);
+    };
+  } else {
+    updateNodeBounds(node, rect);
+    node.intersect = function (point) {
+      return intersect.rect(node, point);
+    };
+  }
 
   return shapeSvg;
 };
