@@ -660,8 +660,18 @@ export const insertEdge = function (
   } else if (head.intersect && tail.intersect && !skipIntersect) {
     // Original clipping — unchanged for dagre / ELK / every non-swimlanes layout.
     points = points.slice(1, edge.points.length - 1);
-    points.unshift(tail.intersect(points[0]));
-    points.push(head.intersect(points[points.length - 1]));
+    // An intersection may carry routePoints: extra bends that steer the edge around
+    // something drawn on the node border (for example a block border label).
+    const tailIntersection = tail.intersect(points[0]);
+    const headIntersection = head.intersect(points[points.length - 1]);
+    if (tailIntersection.routePoints?.length) {
+      points.shift();
+    }
+    if (headIntersection.routePoints?.length) {
+      points.pop();
+    }
+    points.unshift(tailIntersection, ...(tailIntersection.routePoints ?? []));
+    points.push(...[...(headIntersection.routePoints ?? [])].reverse(), headIntersection);
   }
   const pointsStr = btoa(JSON.stringify(points));
   if (edge.toCluster) {
