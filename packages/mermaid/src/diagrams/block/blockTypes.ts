@@ -57,6 +57,7 @@ export interface Block {
   styles?: string[];
   stylesStr?: string;
   widthInColumns?: number;
+  borderLabel?: boolean;
 }
 
 export interface ClassDef {

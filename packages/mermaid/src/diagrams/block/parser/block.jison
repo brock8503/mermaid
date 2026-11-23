@@ -122,6 +122,12 @@ accDescr\s*"{"\s*                                { this.pushState("acc_descr_mul
 "["                    { yy.getLogger().debug('Lexa: ['); this.pushState('NODE');return 'NODE_DSTART'; }
 
 "<["                   { this.pushState('BLOCK_ARROW');yy.getLogger().debug('LEX ARR START');return 'BLOCK_ARROW_START'; }
+"@border"              { yy.getLogger().debug('Lex: BORDER_LABEL', yytext); return 'BORDER_LABEL'; }
+[^(\[\n\-){}\s<>:]+@border\b {
+  this.unput('@border');
+  yy.getLogger().debug('Lex: NODE_ID before BORDER_LABEL', yytext);
+  return 'NODE_ID';
+}
 
 [^\(\[\n\-\)\{\}\s\<\>:]+     { yy.getLogger().debug('Lex: NODE_ID', yytext);return 'NODE_ID'; }
 <<EOF>>                { yy.getLogger().debug('Lex: EOF', yytext);return 'EOF'; }
@@ -240,6 +246,19 @@ columnsStatement
 
 blockStatement
   : id-block nodeStatement document end { yy.getLogger().debug('Rule: id-block statement : ', $2, $3); const id2 = yy.generateId(); $$ = { ...$2, type:'composite', children: $3 }; }
+  | id-block nodeStatement BORDER_LABEL document end {
+      if (!$2.label || !$2.label.trim()) {
+        throw new Error('@border requires an explicit nonempty composite label');
+      }
+      yy.getLogger().debug('Rule: border-label id-block statement : ', $2, $4);
+      $$ = { ...$2, type:'composite', borderLabel:true, children: $4 };
+    }
+  | id-block NODE_ID NODE_DSTART NODE_DEND BORDER_LABEL document end {
+      throw new Error('@border requires an explicit nonempty composite label');
+    }
+  | id-block NODE_ID NODE_DSTART NODE_DEND SIZE BORDER_LABEL document end {
+      throw new Error('@border requires an explicit nonempty composite label');
+    }
   | BLOCK_DIAGRAM_KEY document end { yy.getLogger().debug('Rule: blockStatement : ', $1, $2, $3); const id = yy.generateId(); $$ = { id, type:'composite', label:'', children: $2 }; }
   ;
 

@@ -264,6 +264,95 @@ describe('Block diagram', function () {
       expect(block2.label).toBe('Block 2');
       expect(block2.type).toBe('square');
     });
+    it('sets a border label on a labeled composite after its width', () => {
+      const str = `block
+          block:compoundBlock["Compound block"]:2@border
+            block2["Block 2"]
+          end
+        `;
+
+      block.parse(str);
+
+      const compoundBlock = db.getBlocks()[0];
+      expect(compoundBlock.id).toBe('compoundBlock');
+      expect(compoundBlock.label).toBe('Compound block');
+      expect(compoundBlock.widthInColumns).toBe(2);
+      expect(compoundBlock.borderLabel).toBe(true);
+    });
+
+    it('sets a border label on a labeled composite without a width', () => {
+      const str = `block
+          block:compoundBlock["Compound block"]@border
+            block2["Block 2"]
+          end
+        `;
+
+      block.parse(str);
+
+      const compoundBlock = db.getBlocks()[0];
+      expect(compoundBlock.id).toBe('compoundBlock');
+      expect(compoundBlock.label).toBe('Compound block');
+      expect(compoundBlock.widthInColumns).toBe(1);
+      expect(compoundBlock.borderLabel).toBe(true);
+    });
+
+    it('leaves legacy labeled and unlabeled composites unchanged', () => {
+      const str = `block
+          block:labeled["Labeled"]
+            child1["Child 1"]
+          end
+          block:unlabeled
+            child2["Child 2"]
+          end
+        `;
+
+      block.parse(str);
+
+      const [labeled, unlabeled] = db.getBlocks();
+      expect(labeled.label).toBe('Labeled');
+      expect(labeled.borderLabel).toBeUndefined();
+      expect(unlabeled.label).toBe('');
+      expect(unlabeled.borderLabel).toBeUndefined();
+    });
+
+    it('limits the border label option to the opted-in nested composite', () => {
+      const str = `block
+          block:outer["Outer"]
+            block:inner["Inner"]@border
+              child["Child"]
+            end
+          end
+        `;
+
+      block.parse(str);
+
+      const outer = db.getBlocks()[0];
+      const inner = outer.children[0];
+      expect(outer.borderLabel).toBeUndefined();
+      expect(inner.borderLabel).toBe(true);
+      expect(inner.children[0].borderLabel).toBeUndefined();
+    });
+
+    it.each([
+      ['a missing label', 'block:compoundBlock@border'],
+      ['an empty label', 'block:compoundBlock[""]@border'],
+      ['an empty label after a width', 'block:compoundBlock[""]:2@border'],
+    ])('rejects @border with %s', (_description, declaration) => {
+      const str = `block
+          ${declaration}
+            child["Child"]
+          end
+        `;
+
+      expect(() => block.parse(str)).toThrow(
+        '@border requires an explicit nonempty composite label'
+      );
+    });
+
+    it('rejects @border on an ordinary node', () => {
+      expect(() => block.parse('block\nnode["Node"]@border')).toThrow();
+    });
+
     it('blocks mixed with compound blocks', () => {
       const str = `block
           columns 1
