@@ -15,9 +15,8 @@ const space = (id: string, height: number): Block => ({
   type: 'space',
 });
 
-const layoutRoot = (root: Block) => {
+const layoutRoot = (root: Block) =>
   layout({ getBlock: (id: string) => (id === 'root' ? root : undefined) } as BlockDB);
-};
 
 const snapshotSizes = (block: Block): Record<string, Block['size']> =>
   Object.fromEntries([
@@ -111,6 +110,118 @@ describe('Layout', function () {
     );
     expect(child.size!.y + child.size!.height / 2).toBeLessThanOrEqual(
       labeled.size!.y + labeled.size!.height / 2 - 8
+    );
+  });
+
+  it('widens an opted-in composite for a border label and includes it in the bounds', () => {
+    const child = box('child', 22);
+    const labeled: Block = {
+      id: 'labeled',
+      label: 'A border label wider than its child',
+      type: 'composite',
+      borderLabel: true,
+      borderLabelSize: { width: 180, height: 20 },
+      columns: 1,
+      children: [child],
+      size: { width: 100, height: 20, x: 0, y: 0 },
+    };
+    const root: Block = {
+      id: 'root',
+      type: 'composite',
+      columns: 1,
+      children: [labeled],
+    };
+
+    const bounds = layoutRoot(root);
+
+    expect(labeled.size!.width).toBe(180 + 2 * 8);
+    expect(child.size!.width).toBe(180);
+    expect(bounds!.width).toBe(labeled.size!.width);
+  });
+
+  it('reserves measured border-label height above the first child row', () => {
+    const child = box('child', 22);
+    const labeled: Block = {
+      id: 'labeled',
+      label: 'Border label',
+      type: 'composite',
+      borderLabel: true,
+      borderLabelSize: { width: 80, height: 24 },
+      columns: 1,
+      children: [child],
+      size: { width: 100, height: 24, x: 0, y: 0 },
+    };
+    const root: Block = {
+      id: 'root',
+      type: 'composite',
+      columns: 1,
+      children: [labeled],
+    };
+
+    layoutRoot(root);
+
+    const labeledTop = labeled.size!.y - labeled.size!.height / 2;
+    const childTop = child.size!.y - child.size!.height / 2;
+    expect(childTop).toBe(labeledTop + labeled.borderLabelSize!.height + 8);
+    expect(labeled.size!.height).toBe(24 + 22 + 2 * 8);
+  });
+
+  it('leaves legacy labeled composite geometry unchanged', () => {
+    const child = box('child', 22);
+    const labeled: Block = {
+      id: 'labeled',
+      label: 'Legacy centered label',
+      type: 'composite',
+      columns: 1,
+      children: [child],
+      size: { width: 180, height: 24, x: 0, y: 0 },
+    };
+    const root: Block = {
+      id: 'root',
+      type: 'composite',
+      columns: 1,
+      children: [labeled],
+    };
+
+    layoutRoot(root);
+
+    const labeledTop = labeled.size!.y - labeled.size!.height / 2;
+    const childTop = child.size!.y - child.size!.height / 2;
+    expect(labeled.size).toMatchObject({ width: 180, height: 38 });
+    expect(child.size!.width).toBe(164);
+    expect(childTop).toBe(labeledTop + 8);
+  });
+
+  it('contains a nested opted-in composite beside a same-row sibling', () => {
+    const child = box('child', 22);
+    const labeled: Block = {
+      id: 'labeled',
+      label: 'A wide nested border label',
+      type: 'composite',
+      borderLabel: true,
+      borderLabelSize: { width: 200, height: 24 },
+      columns: 1,
+      children: [child],
+      size: { width: 100, height: 24, x: 0, y: 0 },
+    };
+    const sibling = box('sibling', 22);
+    const root: Block = {
+      id: 'root',
+      type: 'composite',
+      columns: 2,
+      children: [labeled, sibling],
+    };
+
+    layoutRoot(root);
+
+    const labeledTop = labeled.size!.y - labeled.size!.height / 2;
+    const siblingTop = sibling.size!.y - sibling.size!.height / 2;
+    const childTop = child.size!.y - child.size!.height / 2;
+    expect(labeled.size!.width).toBe(200 + 2 * 8);
+    expect(labeledTop).toBe(siblingTop);
+    expect(childTop).toBe(labeledTop + labeled.borderLabelSize!.height + 8);
+    expect(labeled.size!.x + labeled.size!.width / 2).toBeLessThanOrEqual(
+      sibling.size!.x - sibling.size!.width / 2
     );
   });
 

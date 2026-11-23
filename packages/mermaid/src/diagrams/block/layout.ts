@@ -24,6 +24,7 @@ interface BlockRow {
 interface BlockLayout {
   occupiedColumns: number;
   rows: BlockRow[];
+  topGutter: number;
 }
 
 function rowsFor(block: Block, columns: number): BlockRow[] {
@@ -146,13 +147,17 @@ function measureBlockSizes(block: Block, layouts: Map<Block, BlockLayout>) {
   const occupiedSpans = block.children.reduce((sum, child) => sum + (child.widthInColumns ?? 1), 0);
   const occupiedColumns = columns > 0 ? Math.min(columns, occupiedSpans) : occupiedSpans;
   const intrinsicWidth = occupiedColumns * (childWidth + padding) + padding;
-  const width = Math.max(intrinsicWidth, minimumWidth);
+  const borderLabelWidth = block.borderLabel
+    ? (block.borderLabelSize?.width ?? 0) + 2 * padding
+    : 0;
+  const width = Math.max(intrinsicWidth, minimumWidth, borderLabelWidth);
+  const topGutter = block.borderLabel ? (block.borderLabelSize?.height ?? 0) : 0;
   const contentHeight =
-    rows.reduce((sum, row) => sum + row.height, 0) + (rows.length + 1) * padding;
+    rows.reduce((sum, row) => sum + row.height, 0) + (rows.length + 1) * padding + topGutter;
   const height = Math.max(contentHeight, minimumHeight);
 
   block.size = { width, height, x: 0, y: 0 };
-  layouts.set(block, { occupiedColumns, rows });
+  layouts.set(block, { occupiedColumns, rows, topGutter });
   log.debug('measureBlockSizes (done)', block.id, block.size);
 }
 
@@ -182,7 +187,7 @@ function layoutBlocks(block: Block, layouts: Map<Block, BlockLayout>) {
     return;
   }
 
-  let rowTop = padding;
+  let rowTop = padding + blockLayout.topGutter;
   for (const [rowIndex, row] of blockLayout.rows.entries()) {
     let startingPosX = block.size.x ? block.size.x - block.size.width / 2 : -padding;
     for (const { block: child, columnPosition } of row.children) {

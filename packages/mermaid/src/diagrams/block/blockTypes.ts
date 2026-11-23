@@ -58,6 +58,10 @@ export interface Block {
   stylesStr?: string;
   widthInColumns?: number;
   borderLabel?: boolean;
+  borderLabelSize?: {
+    width: number;
+    height: number;
+  };
 }
 
 export interface ClassDef {

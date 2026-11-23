@@ -129,6 +129,12 @@ async function calculateBlockSize(
   const boundingBox = nodeEl.node().getBBox();
   const obj = db.getBlock(node.id);
   obj.size = { width: boundingBox.width, height: boundingBox.height, x: 0, y: 0, node: nodeEl };
+  if (obj.borderLabel) {
+    const labelBox = nodeEl.select('.label').node()?.getBBox();
+    if (labelBox) {
+      obj.borderLabelSize = { width: labelBox.width, height: labelBox.height };
+    }
+  }
   db.setBlock(obj);
   nodeEl.remove();
 }
