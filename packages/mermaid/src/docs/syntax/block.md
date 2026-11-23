@@ -127,6 +127,21 @@ block
 
 In this syntax, 'D' is a nested block within a larger parent block. This feature is particularly useful for depicting complex structures, such as a server with multiple services or a department within a larger organizational framework.
 
+#### Labels on Composite Borders
+
+Add `@border` after a composite declaration to place its label across the top-left border instead of in the center. The modifier applies only to that composite, and the label remains separate from its nested blocks.
+
+```mermaid-example
+block
+  block:api["API service"]:2@border
+    columns 2
+    validate["Validate request"]
+    process["Process request"]
+  end
+```
+
+The column width suffix is optional, so `block:api["API service"]@border` is also valid. A composite using `@border` must have an explicit, nonempty label. Existing labeled composites without `@border` keep their centered label rendering.
+
 ### Column Width Dynamics
 
 #### Adjusting Widths

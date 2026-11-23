@@ -39,4 +39,88 @@ test.describe('Block diagram', () => {
       ).toBeGreaterThanOrEqual(sorted[i - 1].right);
     }
   });
+  test('BL39: should render opted-in composite labels across the visible border', async ({
+    page,
+  }, testInfo) => {
+    await renderGraph(
+      page,
+      testInfo,
+      `block
+  columns 1
+  source["Source"]
+  block:fieldset["A long fieldset-style service label"]@border
+    fieldChild["Fieldset child"]
+  end
+  block:legacy["Legacy centered label"]
+    legacyChild["Legacy child"]
+  end
+  source --- fieldset
+  style fieldset fill:#d6e8ff,stroke:#24527a,stroke-width:2px
+`,
+      { screenshot: false }
+    );
+
+    const m = await page.evaluate(() => {
+      const svg = document.querySelector('svg');
+      const byId = (id) => svg.querySelector(`[id$="-${id}"], #${id}`);
+      const box = (el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      const fieldset = byId('fieldset');
+      const legacy = byId('legacy');
+      const fieldRect = fieldset.querySelector('rect.composite');
+      const labelBackground = fieldset.querySelector('rect.border-label-background');
+      const edge = svg.querySelector('path.flowchart-link');
+      const end = edge.getPointAtLength(edge.getTotalLength());
+      const endOnScreen = new DOMPoint(end.x, end.y).matrixTransform(edge.getScreenCTM());
+      return {
+        fieldRect: box(fieldRect),
+        fieldLabel: box(fieldset.querySelector(':scope > g.label')),
+        background: labelBackground ? box(labelBackground) : null,
+        backgroundFill: labelBackground ? getComputedStyle(labelBackground).fill : null,
+        fieldFill: getComputedStyle(fieldRect).fill,
+        child: box(byId('fieldChild')),
+        legacyRect: box(legacy.querySelector('rect.composite')),
+        legacyLabel: box(legacy.querySelector(':scope > g.label')),
+        legacyHasBackground: legacy.querySelector('rect.border-label-background') !== null,
+        edgeEnd: { x: endOnScreen.x, y: endOnScreen.y },
+      };
+    });
+
+    expect(m.background).not.toBeNull();
+    expect(Math.abs(m.fieldLabel.left - (m.fieldRect.left + 8))).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(m.fieldLabel.top + m.fieldLabel.height / 2 - m.fieldRect.top)
+    ).toBeLessThanOrEqual(1);
+    expect(m.fieldLabel.right).toBeLessThan(m.fieldRect.right);
+    expect(m.fieldLabel.bottom).toBeLessThan(m.child.top);
+    expect(m.background.left).toBeLessThanOrEqual(m.fieldLabel.left);
+    expect(m.background.right).toBeGreaterThanOrEqual(m.fieldLabel.right);
+    expect(m.backgroundFill).toBe(m.fieldFill);
+    expect(m.fieldFill).not.toBe('rgb(255, 255, 255)');
+
+    expect(
+      Math.abs(
+        m.legacyLabel.left + m.legacyLabel.width / 2 - (m.legacyRect.left + m.legacyRect.width / 2)
+      )
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(
+        m.legacyLabel.top + m.legacyLabel.height / 2 - (m.legacyRect.top + m.legacyRect.height / 2)
+      )
+    ).toBeLessThanOrEqual(1);
+    expect(m.legacyHasBackground).toBe(false);
+
+    expect(Math.abs(m.edgeEnd.y - m.fieldRect.top)).toBeLessThanOrEqual(2);
+    expect(m.edgeEnd.x).toBeGreaterThanOrEqual(m.fieldRect.left);
+    expect(m.edgeEnd.x).toBeLessThanOrEqual(m.fieldRect.right);
+  });
 });
