@@ -392,8 +392,16 @@ export const insertEdge = function (elem, e, edge, clusterDb, diagramType, graph
 
   if (head?.intersect && tail?.intersect) {
     points = points.slice(1, edge.points.length - 1);
-    points.unshift(tail.intersect(points[0]));
-    points.push(head.intersect(points[points.length - 1]));
+    const tailIntersection = tail.intersect(points[0]);
+    const headIntersection = head.intersect(points[points.length - 1]);
+    if (tailIntersection.routePoints?.length) {
+      points.shift();
+    }
+    if (headIntersection.routePoints?.length) {
+      points.pop();
+    }
+    points.unshift(tailIntersection, ...(tailIntersection.routePoints ?? []));
+    points.push(...[...(headIntersection.routePoints ?? [])].reverse(), headIntersection);
   }
 
   if (edge.toCluster) {

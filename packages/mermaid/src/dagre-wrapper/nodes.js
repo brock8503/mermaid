@@ -453,7 +453,12 @@ const composite = async (parent, node) => {
   const visibleY = node.borderLabel ? y + borderLabelHeight / 2 : y;
   const visibleHeight = node.borderLabel ? totalHeight - borderLabelHeight / 2 : totalHeight;
   rect
-    .attr('class', 'basic cluster composite label-container')
+    .attr(
+      'class',
+      node.borderLabel
+        ? 'basic cluster composite composite-fill label-container'
+        : 'basic cluster composite label-container'
+    )
     .attr('style', node.style)
     .attr('rx', node.rx)
     .attr('ry', node.ry)
@@ -462,12 +467,27 @@ const composite = async (parent, node) => {
     .attr('width', totalWidth)
     .attr('height', visibleHeight);
 
+  let outline = rect;
+  let borderLabelGeometry;
   if (node.borderLabel) {
     const labelPadding = node.borderLabelPadding ?? 8;
     const gapPadding = labelPadding / 2;
     const labelBounds = shapeSvg.select(':scope > g.label').node().getBBox();
     const labelLeft = x + labelPadding;
     const labelCenterY = visibleY;
+    const gapLeft = labelLeft - gapPadding;
+    const gapRight = labelLeft + labelBounds.width + gapPadding;
+    const right = x + totalWidth;
+    const bottom = visibleY + visibleHeight;
+    borderLabelGeometry = {
+      gapLeft: node.x + gapLeft,
+      gapRight: node.x + gapRight,
+      labelTop: node.y + labelCenterY - borderLabelHeight / 2,
+      labelBottom: node.y + labelCenterY + borderLabelHeight / 2,
+      left: node.x + x,
+      right: node.x + right,
+      routePadding: labelPadding,
+    };
     const label = shapeSvg
       .select(':scope > g.label')
       .attr(
@@ -476,17 +496,17 @@ const composite = async (parent, node) => {
           labelCenterY - labelBounds.y - labelBounds.height / 2
         })`
       );
-    const effectiveFill = rect.style('fill');
 
-    shapeSvg
-      .insert('rect', ':scope > g.label')
-      .attr('class', 'border-label-background')
-      .attr('x', labelLeft - gapPadding)
-      .attr('y', labelCenterY - borderLabelHeight / 2)
-      .attr('width', labelBounds.width + 2 * gapPadding)
-      .attr('height', borderLabelHeight)
-      .style('fill', effectiveFill)
-      .style('stroke', 'none');
+    rect.style('stroke', 'none');
+    outline = shapeSvg
+      .insert('path', ':scope > g.label')
+      .attr('class', 'basic cluster composite composite-outline label-container')
+      .attr('style', node.style)
+      .attr(
+        'd',
+        `M ${x},${visibleY} H ${gapLeft} M ${gapRight},${visibleY} H ${right} V ${bottom} H ${x} V ${visibleY}`
+      )
+      .style('fill', 'none');
 
     label.raise();
   }
@@ -494,7 +514,7 @@ const composite = async (parent, node) => {
   if (node.props) {
     const propKeys = new Set(Object.keys(node.props));
     if (node.props.borders) {
-      applyNodePropertyBorders(rect, node.props.borders, totalWidth, totalHeight);
+      applyNodePropertyBorders(outline, node.props.borders, totalWidth, totalHeight);
       propKeys.delete('borders');
     }
     propKeys.forEach((propKey) => {
@@ -512,7 +532,36 @@ const composite = async (parent, node) => {
     node.width = totalWidth;
     node.height = totalHeight;
     node.intersect = function (point) {
-      return intersect.rect(visibleRect, point);
+      const rectIntersection = intersect.rect(visibleRect, point);
+      const visibleTop = visibleRect.y - visibleRect.height / 2;
+      const intersectsLabelGap =
+        borderLabelGeometry &&
+        Math.abs(rectIntersection.y - visibleTop) < 0.01 &&
+        rectIntersection.x > borderLabelGeometry.gapLeft &&
+        rectIntersection.x < borderLabelGeometry.gapRight;
+
+      if (!intersectsLabelGap) {
+        return rectIntersection;
+      }
+
+      const routeRight = point.x >= node.x;
+      const direction = routeRight ? 1 : -1;
+      const sideX = routeRight ? borderLabelGeometry.right : borderLabelGeometry.left;
+      const outsideX = sideX + direction * borderLabelGeometry.routePadding;
+      const aboveLabelY = Math.min(
+        point.y,
+        borderLabelGeometry.labelTop - 2 * borderLabelGeometry.routePadding
+      );
+      const endpoint = {
+        x: sideX,
+        y: borderLabelGeometry.labelBottom + borderLabelGeometry.routePadding / 2,
+      };
+      endpoint.routePoints = [
+        { x: outsideX, y: endpoint.y },
+        { x: outsideX, y: aboveLabelY },
+        { x: point.x, y: aboveLabelY },
+      ];
+      return endpoint;
     };
   } else {
     updateNodeBounds(node, rect);

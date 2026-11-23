@@ -1,4 +1,26 @@
 import { imgSnapshotTest } from '../../helpers/util';
+
+const expectEdgeToAvoidLabel = (edge, label) => {
+  const labelBox = label.getBoundingClientRect();
+  const screenMatrix = edge.getScreenCTM();
+  const pointIsInLabel = (point) =>
+    point.x > labelBox.left &&
+    point.x < labelBox.right &&
+    point.y > labelBox.top &&
+    point.y < labelBox.bottom;
+  const pointOnScreen = (distance) => edge.getPointAtLength(distance).matrixTransform(screenMatrix);
+  const totalLength = edge.getTotalLength();
+  const endpoint = pointOnScreen(totalLength);
+
+  expect(pointIsInLabel(endpoint), 'edge endpoint is outside the label').to.equal(false);
+
+  for (let distance = 0; distance <= totalLength; distance += 0.5) {
+    expect(pointIsInLabel(pointOnScreen(distance)), `edge avoids label at ${distance}px`).to.equal(
+      false
+    );
+  }
+};
+
 /* eslint-disable no-useless-escape */
 describe('Block diagram', () => {
   it('BL1: should calculate the block widths', () => {
@@ -429,9 +451,9 @@ describe('Block diagram', () => {
         const svg = $svg[0];
         const fieldset = svg.querySelector('#fieldset');
         const legacy = svg.querySelector('#legacy');
-        const fieldRect = fieldset.querySelector('rect.composite');
+        const fieldFill = fieldset.querySelector('rect.composite-fill');
+        const fieldOutline = fieldset.querySelector('path.composite-outline');
         const fieldLabel = fieldset.querySelector(':scope > g.label');
-        const labelBackground = fieldset.querySelector('rect.border-label-background');
         const fieldChild = svg.querySelector('#fieldChild');
         const legacyRect = legacy.querySelector('rect.composite');
         const legacyLabel = legacy.querySelector(':scope > g.label');
@@ -439,24 +461,24 @@ describe('Block diagram', () => {
 
         expect(fieldset).not.to.equal(null);
         expect(legacy).not.to.equal(null);
-        expect(labelBackground).not.to.equal(null);
+        expect(fieldFill).not.to.equal(null);
+        expect(fieldOutline).not.to.equal(null);
+        expect(fieldset.querySelector('rect.border-label-background')).to.equal(null);
 
-        const fieldRectBox = fieldRect.getBoundingClientRect();
+        const fieldRectBox = fieldFill.getBoundingClientRect();
         const fieldLabelBox = fieldLabel.getBoundingClientRect();
-        const backgroundBox = labelBackground.getBoundingClientRect();
         const childBox = fieldChild.getBoundingClientRect();
         const legacyRectBox = legacyRect.getBoundingClientRect();
         const legacyLabelBox = legacyLabel.getBoundingClientRect();
-        const fieldFill = getComputedStyle(fieldRect).fill;
+        const fieldFillColor = getComputedStyle(fieldFill).fill;
 
         expect(fieldLabelBox.left).to.be.closeTo(fieldRectBox.left + 8, 1);
         expect(fieldLabelBox.top + fieldLabelBox.height / 2).to.be.closeTo(fieldRectBox.top, 1);
         expect(fieldLabelBox.right).to.be.lessThan(fieldRectBox.right);
         expect(fieldLabelBox.bottom).to.be.lessThan(childBox.top);
-        expect(backgroundBox.left).to.be.at.most(fieldLabelBox.left);
-        expect(backgroundBox.right).to.be.at.least(fieldLabelBox.right);
-        expect(getComputedStyle(labelBackground).fill).to.equal(fieldFill);
-        expect(fieldFill).not.to.equal('rgb(255, 255, 255)');
+        expect(getComputedStyle(fieldFill).stroke).to.equal('none');
+        expect(getComputedStyle(fieldOutline).fill).to.equal('none');
+        expect(fieldFillColor).not.to.equal('rgb(255, 255, 255)');
 
         expect(legacyLabelBox.left + legacyLabelBox.width / 2).to.be.closeTo(
           legacyRectBox.left + legacyRectBox.width / 2,
@@ -468,10 +490,117 @@ describe('Block diagram', () => {
         );
         expect(legacy.querySelector('rect.border-label-background')).to.equal(null);
 
-        const end = edge.getPointAtLength(edge.getTotalLength());
-        const endOnScreen = new DOMPoint(end.x, end.y).matrixTransform(edge.getScreenCTM());
-        expect(endOnScreen.y).to.be.closeTo(fieldRectBox.top, 2);
-        expect(endOnScreen.x).to.be.within(fieldRectBox.left, fieldRectBox.right);
+        expectEdgeToAvoidLabel(edge, fieldLabel);
+      }
+    );
+  });
+
+  it('BL33: should paint a default translucent composite fill only once', () => {
+    imgSnapshotTest(
+      `block
+  block:fieldset["Default translucent label"]@border
+    child["Child"]
+  end
+`,
+      { screenshot: false },
+      false,
+      ($svg) => {
+        const fieldset = $svg[0].querySelector('#fieldset');
+        const fill = fieldset.querySelector('rect.composite-fill');
+        const outline = fieldset.querySelector('path.composite-outline');
+
+        expect(fill).not.to.equal(null);
+        expect(outline).not.to.equal(null);
+
+        const fillColor = getComputedStyle(fill).fill;
+        const alphaMatch = /rgba\([^)]*,\s*([\d.]+)\)$/.exec(fillColor);
+
+        expect(alphaMatch, `translucent computed fill: ${fillColor}`).not.to.equal(null);
+        expect(Number(alphaMatch[1])).to.be.lessThan(1);
+        expect(fieldset.querySelectorAll('rect.composite-fill')).to.have.length(1);
+        expect(fieldset.querySelector('rect.border-label-background')).to.equal(null);
+        expect(getComputedStyle(fill).stroke).to.equal('none');
+        expect(getComputedStyle(outline).fill).to.equal('none');
+      }
+    );
+  });
+
+  it('BL34: should interrupt the outline when a composite has no fill', () => {
+    imgSnapshotTest(
+      `block
+  block:fieldset["Transparent label"]@border
+    child["Child"]
+  end
+  style fieldset fill:none,stroke:#24527a,stroke-width:2px
+`,
+      { screenshot: false },
+      false,
+      ($svg) => {
+        const fieldset = $svg[0].querySelector('#fieldset');
+        const fill = fieldset.querySelector('rect.composite-fill');
+        const outline = fieldset.querySelector('path.composite-outline');
+
+        expect(fill).not.to.equal(null);
+        expect(outline).not.to.equal(null);
+
+        const labelBox = fieldset.querySelector(':scope > g.label').getBoundingClientRect();
+        const outlineMatrix = outline.getScreenCTM().inverse();
+        const labelCenterOnScreen = outline.ownerSVGElement.createSVGPoint();
+        labelCenterOnScreen.x = labelBox.left + labelBox.width / 2;
+        labelCenterOnScreen.y = labelBox.top + labelBox.height / 2;
+        const labelCenter = labelCenterOnScreen.matrixTransform(outlineMatrix);
+
+        expect(getComputedStyle(fill).fill).to.equal('none');
+        expect(fieldset.querySelector('rect.border-label-background')).to.equal(null);
+        expect(outline.isPointInStroke(labelCenter)).to.equal(false);
+      }
+    );
+  });
+
+  it('BL35: should route a centered incoming arrow around a border label', () => {
+    imgSnapshotTest(
+      `block
+  columns 1
+  source["Centered source"]
+  block:fieldset["Border label spanning the center"]@border
+    child["Child"]
+  end
+  source --> fieldset
+`,
+      { screenshot: false },
+      false,
+      ($svg) => {
+        const svg = $svg[0];
+        const edge = svg.querySelector('path.flowchart-link');
+        const fieldset = svg.querySelector('#fieldset');
+        const label = fieldset.querySelector(':scope > g.label');
+
+        expectEdgeToAvoidLabel(edge, label);
+      }
+    );
+  });
+
+  it('BL36: should route a diagonal incoming arrow around a border label', () => {
+    imgSnapshotTest(
+      `block
+  columns 2
+  source["Diagonal source"]
+  space
+  space
+  block:fieldset["Border label spanning the diagonal entry"]@border
+    child["Child"]
+  end
+  source --> fieldset
+`,
+      { screenshot: false },
+      false,
+      ($svg) => {
+        const svg = $svg[0];
+        const edge = svg.querySelector('path.flowchart-link');
+        const fieldset = svg.querySelector('#fieldset');
+        const label = fieldset.querySelector(':scope > g.label');
+
+        expectEdgeToAvoidLabel(edge, label);
       }
     );
   });
