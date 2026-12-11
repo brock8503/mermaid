@@ -57,6 +57,8 @@ export async function insertNode(
   if (node.tooltip) {
     el.attr('title', node.tooltip);
   }
+  // Expose the diagram id so post-render passes (e.g. sourceLinks) can find the node
+  el.attr('data-id', node.id);
 
   nodeElems.set(node.id, newEl);
 

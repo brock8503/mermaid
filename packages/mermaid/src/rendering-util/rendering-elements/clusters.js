@@ -495,6 +495,8 @@ let clusterElems = new Map();
 export const insertCluster = async (elem, node) => {
   const shape = node.shape || 'rect';
   const cluster = await shapes[shape](elem, node);
+  // Expose the diagram id so post-render passes (e.g. sourceLinks) can find the cluster
+  cluster?.cluster?.attr?.('data-id', node.id);
   clusterElems.set(node.id, cluster);
   return cluster;
 };
