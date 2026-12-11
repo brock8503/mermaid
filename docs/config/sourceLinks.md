@@ -84,6 +84,7 @@ Templates for common editors:
 | Cursor        | `cursor://file{path}:{line}`                |
 | IntelliJ IDEA | `idea://open?file={path}&line={line}`       |
 | Sublime Text  | `subl://open?url=file://{path}&line={line}` |
+| Vim           | `vim://file{path}:{line}`                   |
 
 ## Security
 
@@ -97,5 +98,7 @@ Links are written into the SVG, so they work wherever the SVG is opened as a doc
 mmdc -i diagram.mmd -o diagram.svg
 open -a "Google Chrome" diagram.svg
 ```
+
+Vim has no built-in URL handler, so `vim://` links need a handler registered for the scheme, such as a small macOS app that runs `vim +{line} {path}`.
 
 The first time you click an editor link, the browser asks whether to open the editor. An SVG embedded with `<img>` cannot be clicked; open it directly or inline it in the page.
