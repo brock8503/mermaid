@@ -44,6 +44,7 @@ import type {
 import { decodeEntities } from './utils.js';
 import { toBase64 } from './utils/base64.js';
 import { sanitizeCss } from './utils/sanitizeDirective.js';
+import { applySourceLinks } from './rendering-util/sourceLinks.js';
 
 const MAX_TEXTLENGTH = 50_000;
 const MAX_TEXTLENGTH_EXCEEDED_MSG =
@@ -68,6 +69,38 @@ const IFRAME_NOT_SUPPORTED_MSG = 'The "iframe" tag is not supported by your brow
 // DOMPurify settings for svgCode
 const DOMPURIFY_TAGS = ['foreignobject'];
 const DOMPURIFY_ATTR = ['dominant-baseline'];
+
+/**
+ * Sanitize the svgCode using DOMPurify. Links emitted by `sourceLinks` use editor schemes such as
+ * `vscode://` that DOMPurify drops by default, so exactly those URLs are kept.
+ */
+export const sanitizeKeepingSourceLinks = (svgCode: string, sourceLinkUrls: Set<string>) => {
+  const keepSourceLinks = (
+    _node: Element,
+    data: { attrName: string; attrValue: string; forceKeepAttr?: boolean }
+  ) => {
+    if (
+      (data.attrName === 'href' || data.attrName === 'xlink:href') &&
+      sourceLinkUrls.has(data.attrValue)
+    ) {
+      data.forceKeepAttr = true;
+    }
+  };
+  if (sourceLinkUrls.size > 0) {
+    DOMPurify.addHook('uponSanitizeAttribute', keepSourceLinks);
+  }
+  try {
+    return DOMPurify.sanitize(svgCode, {
+      ADD_TAGS: DOMPURIFY_TAGS,
+      ADD_ATTR: DOMPURIFY_ATTR,
+      HTML_INTEGRATION_POINTS: { foreignobject: true },
+    });
+  } finally {
+    if (sourceLinkUrls.size > 0) {
+      DOMPurify.removeHook('uponSanitizeAttribute', keepSourceLinks);
+    }
+  }
+};
 
 function processAndSetConfigs(text: string) {
   const processed = preprocessDiagram(text);
@@ -604,6 +637,7 @@ const render = async function (
   const a11yTitle: string | undefined = diag.db.getAccTitle?.();
   const a11yDescr: string | undefined = diag.db.getAccDescription?.();
   addA11yInfo(diagramType, svgNode, a11yTitle, a11yDescr);
+  const sourceLinkUrls = applySourceLinks(svgNode.node()!, config.sourceLinks);
   // "paint after layout" tail: SVG serialization + sanitization, which can
   // dominate for very large diagrams. Wrapped in a closure so it can run inside a
   // profiler span — whose try/finally also guarantees the span can never leak —
@@ -625,11 +659,7 @@ const render = async function (
       code = putIntoIFrame(code, svgEl);
     } else if (!isLooseSecurityLevel) {
       // Sanitize the svgCode using DOMPurify
-      code = DOMPurify.sanitize(code, {
-        ADD_TAGS: DOMPURIFY_TAGS,
-        ADD_ATTR: DOMPURIFY_ATTR,
-        HTML_INTEGRATION_POINTS: { foreignobject: true },
-      });
+      code = sanitizeKeepingSourceLinks(code, sourceLinkUrls);
     }
 
     attachFunctions();
