@@ -176,7 +176,7 @@ const roundedWithTitle = async (parent, node) => {
   // Add outer g element
   const shapeSvg = parent
     .insert('g')
-    .attr('class', node.cssClasses)
+    .attr('class', 'cluster ' + node.cssClasses)
     .attr('id', node.domId)
     .attr('data-id', node.id)
     .attr('data-look', node.look);
@@ -405,7 +405,7 @@ const divider = (parent, node) => {
   // Add outer g element
   const shapeSvg = parent
     .insert('g')
-    .attr('class', node.cssClasses)
+    .attr('class', 'cluster ' + node.cssClasses)
     .attr('id', node.domId)
     .attr('data-look', node.look);
 

@@ -114,15 +114,20 @@ g.stateGroup line {
   stroke-width: 1.5
 }
 
+/* Every state box (simple states, choice diamonds, composite containers) shares one border weight */
+.node rect,
+.node polygon,
+.node path,
+.cluster rect {
+  stroke-width: ${options.strokeWidth || 1}px;
+}
 .node rect {
   fill: ${options.stateBkg || options.mainBkg};
   stroke: ${options.stateBorder || options.nodeBorder};
-  stroke-width: ${options.strokeWidth || 1}px;
 }
 .node polygon {
   fill: ${options.mainBkg};
-  stroke: ${options.stateBorder || options.nodeBorder};;
-  stroke-width: ${options.strokeWidth || 1}px;
+  stroke: ${options.stateBorder || options.nodeBorder};
 }
 [id$="-barbEnd"] {
   fill: ${options.lineColor};
@@ -131,7 +136,6 @@ g.stateGroup line {
 .statediagram-cluster rect {
   fill: ${options.compositeTitleBackground};
   stroke: ${options.stateBorder || options.nodeBorder};
-  stroke-width: ${options.strokeWidth || 1}px;
 }
 
 .cluster-label, .nodeLabel {
