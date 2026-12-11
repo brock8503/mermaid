@@ -97,6 +97,7 @@ LPAREN
 mdast
 metafile
 minlen
+mmdc
 Mstartx
 MULT
 Naur
@@ -143,6 +144,7 @@ STYLEOPTS
 subcomponent
 subcomponents
 subconfig
+subl
 SUBROUTINEEND
 SUBROUTINESTART
 Subschemas
@@ -168,6 +170,7 @@ uninstrumented
 unrouted
 unshift
 urlsafe
+vbscript
 verifymethod
 VERIFYMTHD
 WARN_DOCSDIR_DOESNT_MATCH
