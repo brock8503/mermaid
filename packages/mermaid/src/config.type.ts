@@ -108,6 +108,7 @@ export interface MermaidConfig {
    *
    */
   maxEdges?: number;
+  sourceLinks?: SourceLinks;
   elk?: {
     /**
      * Elk specific option that allows edges to share path where it convenient. It can make for pretty diagrams but can also make it harder to read the diagram.
@@ -270,6 +271,42 @@ export interface MermaidConfig {
    *
    */
   suppressErrorRendering?: boolean;
+}
+/**
+ * Opt-in mapping from diagram elements to source code locations.
+ * Every mapped element is wrapped in a link built from `urlTemplate`,
+ * so clicking a class, state or flowchart node (or a class member via
+ * `ClassName.memberName`) opens the file in an editor.
+ * Links are kept in every security level except `sandbox`.
+ *
+ */
+export interface SourceLinks {
+  /**
+   * Template for the link URL. `{path}` is replaced by the absolute file
+   * path, starting with `/` (`root` joined with the mapped path) and `{line}` by the line
+   * number (1 when no line is given). `{relPath}` is the mapped path as
+   * written. Examples: `vscode://file{path}:{line}`,
+   * `idea://open?file={path}&line={line}`.
+   *
+   */
+  urlTemplate?: string;
+  /**
+   * Directory prepended to relative paths in `links`.
+   */
+  root?: string;
+  /**
+   * Optional link target, for example `_blank`.
+   */
+  target?: string;
+  /**
+   * Map of element id to `path`, `path:line`, or a full URL (anything with
+   * a scheme such as `https://...` is used as is). Keys are node, state
+   * or class ids; `ClassName.memberName` links one class member line.
+   *
+   */
+  links?: {
+    [k: string]: string;
+  };
 }
 /**
  * The object containing configurations specific for flowcharts

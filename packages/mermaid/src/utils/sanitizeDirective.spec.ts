@@ -56,3 +56,33 @@ describe('sanitizeDirective', () => {
     });
   });
 });
+describe('sanitizeDirective with sourceLinks', () => {
+  it('keeps arbitrary node ids under sourceLinks.links', () => {
+    const directive = {
+      sourceLinks: {
+        urlTemplate: 'idea://open?file={path}&line={line}',
+        root: '/repo',
+        links: { AuctionImpl: 'src/AuctionImpl.java:37', 'Auction.run': 'src/Auction.java:16' },
+      },
+    };
+    sanitizeDirective(directive);
+    expect(directive.sourceLinks).toEqual({
+      urlTemplate: 'idea://open?file={path}&line={line}',
+      root: '/repo',
+      links: { AuctionImpl: 'src/AuctionImpl.java:37', 'Auction.run': 'src/Auction.java:16' },
+    });
+  });
+
+  it('drops unknown option keys, prototype keys and markup', () => {
+    const directive: any = {
+      sourceLinks: {
+        bogus: 'x',
+        links: JSON.parse(
+          '{"__proto__": "a.java", "A": "<script>.java", "B": {"nested": 1}, "C": "c.java"}'
+        ),
+      },
+    };
+    sanitizeDirective(directive);
+    expect(directive.sourceLinks).toEqual({ links: { C: 'c.java' } });
+  });
+});

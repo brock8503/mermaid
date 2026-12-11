@@ -64,7 +64,13 @@ export const sanitizeDirective = (args: any): void => {
       continue;
     }
 
-    // Recurse if an object, but handle dictionary-style configs specially
+    // `sourceLinks.links` maps diagram ids to locations, so its keys are not config keys
+    if (key === 'sourceLinks' && typeof args[key] === 'object') {
+      sanitizeSourceLinks(args[key]);
+      continue;
+    }
+
+        // Recurse if an object, but handle dictionary-style configs specially
     // (like nodeColors or filenameIcons) by validating their values instead
     if (typeof args[key] === 'object') {
       const valuePattern = DICTIONARY_CONFIG_PATTERNS[key];
@@ -95,6 +101,27 @@ export const sanitizeDirective = (args: any): void => {
     }
   }
   log.debug('After sanitization', args);
+};
+
+const isUnsafeKey = (key: string) =>
+  key.startsWith('__') || key.includes('proto') || key.includes('constr');
+const isUnsafeValue = (value: unknown) =>
+  typeof value !== 'string' || value.includes('<') || value.includes('>');
+
+const sanitizeSourceLinks = (sourceLinks: Record<string, unknown>): void => {
+  const { links } = sourceLinks;
+  delete sourceLinks.links;
+  sanitizeDirective(sourceLinks);
+  if (typeof links !== 'object' || links === null || Array.isArray(links)) {
+    return;
+  }
+  const safeLinks: Record<string, string> = {};
+  for (const [id, location] of Object.entries(links)) {
+    if (!isUnsafeKey(id) && !isUnsafeValue(location)) {
+      safeLinks[id] = location as string;
+    }
+  }
+  sourceLinks.links = safeLinks;
 };
 
 export const sanitizeCss = (str: string): string => {

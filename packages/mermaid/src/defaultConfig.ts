@@ -30,6 +30,13 @@ const config: RequiredDeep<MermaidConfig> = {
     keepEntryNodeOnTop: false,
   },
   themeCSS: undefined,
+  sourceLinks: {
+    // keep in sync with the `sourceLinks.urlTemplate` default in config.schema.yaml
+    urlTemplate: 'vscode://file{path}:{line}',
+    root: undefined,
+    target: undefined,
+    links: undefined,
+  },
 
   // add non-JSON default config values
   themeVariables: theme.default.getThemeVariables(),

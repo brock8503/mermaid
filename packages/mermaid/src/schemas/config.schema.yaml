@@ -114,6 +114,40 @@ properties:
     type: integer
     default: 500
     minimum: 0
+  sourceLinks:
+    title: Source Links
+    description: |
+      Opt-in mapping from diagram elements to source code locations.
+      Every mapped element is wrapped in a link built from `urlTemplate`,
+      so clicking a class, state or flowchart node (or a class member via
+      `ClassName.memberName`) opens the file in an editor.
+      Links are kept in every security level except `sandbox`.
+    type: object
+    unevaluatedProperties: false
+    properties:
+      urlTemplate:
+        description: |
+          Template for the link URL. `{path}` is replaced by the absolute file
+          path, starting with `/` (`root` joined with the mapped path) and `{line}` by the line
+          number (1 when no line is given). `{relPath}` is the mapped path as
+          written. Examples: `vscode://file{path}:{line}`,
+          `idea://open?file={path}&line={line}`.
+        type: string
+        default: 'vscode://file{path}:{line}'
+      root:
+        description: Directory prepended to relative paths in `links`.
+        type: string
+      target:
+        description: Optional link target, for example `_blank`.
+        type: string
+      links:
+        description: |
+          Map of element id to `path`, `path:line`, or a full URL (anything with
+          a scheme such as `https://...` is used as is). Keys are node, state
+          or class ids; `ClassName.memberName` links one class member line.
+        type: object
+        additionalProperties:
+          type: string
   elk:
     type: object
     properties:
