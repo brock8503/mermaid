@@ -213,13 +213,16 @@ const roundedWithTitle = async (parent, node) => {
     node.diff = -node.padding;
   }
 
+  const { subGraphTitleTopMargin, subGraphTitleTotalMargin } = getSubGraphTitleMargins(siteConfig);
   const height = node.height + padding;
-  // const height = node.height + padding;
-  const innerHeight = node.height + padding - bbox.height - 6;
   const x = node.x - width / 2;
   const y = node.y - height / 2;
   node.width = width;
-  const innerY = node.y - node.height / 2 - halfPadding + bbox.height + 2;
+  // The title band holds the label plus the configured title margins; the inner
+  // rect fills the rest so its bottom edge coincides with the outer rect's.
+  const innerY =
+    node.y - node.height / 2 - halfPadding + bbox.height + subGraphTitleTotalMargin + 2;
+  const innerHeight = y + height - innerY;
 
   // add the rect
   let rect;
@@ -269,7 +272,7 @@ const roundedWithTitle = async (parent, node) => {
 
   label.attr(
     'transform',
-    `translate(${node.x - bbox.width / 2}, ${y + 1 - (getEffectiveHtmlLabels(siteConfig) ? 0 : 3)})`
+    `translate(${node.x - bbox.width / 2}, ${y + 1 + subGraphTitleTopMargin - (getEffectiveHtmlLabels(siteConfig) ? 0 : 3)})`
   );
 
   const rectBox = rect.node().getBBox();
