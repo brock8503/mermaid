@@ -353,3 +353,69 @@ describe('svgDraw', function () {
     });
   });
 });
+
+describe('drawActor per-actor colors', function () {
+  const conf = {
+    actorFontSize: 14,
+    actorFontFamily: 'sans-serif',
+    actorFontWeight: 400,
+    actorMargin: 50,
+    width: 150,
+    height: 65,
+    wrap: false,
+    look: 'classic',
+    theme: 'default',
+    sequence: { labelBoxHeight: 20 },
+    themeVariables: { bkgColorArray: [], borderColorArray: [] },
+  };
+
+  beforeAll(() => {
+    // jsdom has no layout, but the stick figure measures itself.
+    // @ts-ignore jsdom lacks getBBox
+    globalThis.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 30, height: 60 });
+    configApi.getConfig.mockReturnValue({
+      look: 'classic',
+      theme: 'default',
+      themeVariables: { bkgColorArray: [], borderColorArray: [] },
+    });
+  });
+
+  it.each([
+    'participant',
+    'collections',
+    'queue',
+    'database',
+    'actor',
+    'boundary',
+    'control',
+    'entity',
+  ])('applies borderColor and fill to a %s with important priority', async (type) => {
+    const { select } = await import('d3');
+    document.body.innerHTML = '';
+    const svg = select(document.body).append('svg');
+    const actor = {
+      name: 'A',
+      description: 'A',
+      type,
+      x: 0,
+      y: 0,
+      width: 150,
+      height: 65,
+      starty: 0,
+      borderColor: '#d62728',
+      fill: '#ffe5e5',
+    };
+    await svgDraw.drawActor(svg, actor, conf, false, 'diagram', undefined, new Map([['A', 0]]));
+    const styled = [...document.body.querySelectorAll('[style]')].filter((el) =>
+      el.getAttribute('style').includes('#d62728')
+    );
+    expect(styled.length).toBeGreaterThan(0);
+    for (const el of styled) {
+      expect(el.style.getPropertyPriority('stroke')).toBe('important');
+    }
+    const filled = [...document.body.querySelectorAll('[style]')].filter(
+      (el) => el.style.getPropertyValue('fill') !== ''
+    );
+    expect(filled.length).toBeGreaterThan(0);
+  });
+});
