@@ -8,6 +8,8 @@ const MEMBER_GROUPS = ['members-group', 'methods-group'];
 const BLOCKED_SCHEME = /^\s*(?:javascript|data|vbscript):/i;
 // A scheme needs at least two characters so Windows drive letters (C:\...) stay paths
 const HAS_SCHEME = /^[a-z][\d+.a-z-]+:/i;
+// `name.ext:12` is a file and line, not a URL, even though `name.ext:` looks like a scheme
+const FILE_WITH_LINE = /^[^/:]+:\d+$/;
 const LOCATION = /^(.*?)(?::(\d+))?$/;
 
 export interface SourceLocation {
@@ -35,7 +37,7 @@ const joinRoot = (root: string | undefined, path: string): string => {
 export const buildSourceUrl = (spec: string, config: SourceLinks = {}): string | undefined => {
   const trimmed = spec.trim();
   let url: string;
-  if (HAS_SCHEME.test(trimmed)) {
+  if (HAS_SCHEME.test(trimmed) && !FILE_WITH_LINE.test(trimmed)) {
     url = trimmed;
   } else {
     const { path, line } = parseSourceLocation(trimmed);

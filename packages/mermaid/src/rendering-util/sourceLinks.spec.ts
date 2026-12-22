@@ -37,6 +37,13 @@ describe('buildSourceUrl', () => {
     ).toBe('idea://open?file=/repo/src/My%20File.java&line=3&rel=src/My%20File.java');
   });
 
+  it('treats a bare file name with a line as a path, not a scheme', () => {
+    expect(buildSourceUrl('defaultConfig.ts:33', { root: '/repo' })).toBe(
+      'vscode://file/repo/defaultConfig.ts:33'
+    );
+    expect(buildSourceUrl('mailto:someone')).toBe('mailto:someone');
+  });
+
   it('treats Windows drive paths as paths, not schemes', () => {
     expect(buildSourceUrl('C:/repo/A.java:2')).toBe('vscode://file/C:/repo/A.java:2');
   });
