@@ -240,12 +240,13 @@ export async function classBox<T extends SVGGraphicsElement>(parent: D3Selection
   }
 
   /// Apply styles ///
-  if (classNode.look === 'handDrawn') {
-    // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
-    rect.select(':nth-child(2)').attr('style', styles);
-    // Divider lines
-    shapeSvg.selectAll('.divider').select('path').attr('style', styles);
+  if (classNode.look !== 'handDrawn') {
+    shapeSvg.selectAll('path').attr('style', styles);
   }
+  // Apply other styles like stroke-width and stroke-dasharray to border (not background of shape)
+  rect.select(':nth-child(2)').attr('style', styles);
+  // Divider lines
+  shapeSvg.selectAll('.divider').select('path').attr('style', styles);
   // Text elements
   if (node.labelStyle) {
     shapeSvg.selectAll('span').attr('style', node.labelStyle);

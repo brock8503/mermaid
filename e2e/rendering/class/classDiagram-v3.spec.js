@@ -1,5 +1,5 @@
-import { test } from '@playwright/test';
-import { imgSnapshotTest } from '../../helpers/util.ts';
+import { expect, test } from '@playwright/test';
+import { imgSnapshotTest, renderGraph } from '../../helpers/util.ts';
 
 test.describe('Class diagram V3', () => {
   test('3: should render multiple class diagrams', async ({ page }, testInfo) => {
@@ -54,5 +54,29 @@ test.describe('Class diagram V3', () => {
       ],
       { logLevel: 1, htmlLabels: true }
     );
+  });
+  test('should apply style statements to the rounded class box border', async ({
+    page,
+  }, testInfo) => {
+    await renderGraph(
+      page,
+      testInfo,
+      `classDiagram
+  class Styled {
+    +field int
+    +method() void
+  }
+  style Styled fill:#ffffff,stroke:#66d575
+`,
+      { screenshot: false }
+    );
+
+    const stroke = await page.evaluate(() => {
+      const node = document.querySelector('svg g.node[id*="Styled"]');
+      const outline = node.querySelector('.outer-path path');
+      return outline ? getComputedStyle(outline).stroke : null;
+    });
+
+    expect(stroke).toBe('rgb(102, 213, 117)');
   });
 });
